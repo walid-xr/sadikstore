@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SADIK — Mode homme au Maroc</title>
+    <link
+      rel="preload"
+      href="/font.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/lang.js"></script>
+    <script src="/shop.js" defer></script>
+  </head>
+  <body>
+    <div class="strip">
+      <svg><use href="/icons.svg#truck" /></svg>
+      <span>Livraison partout au Maroc</span>
+    </div>
+    <header>
+      <button id="menu" aria-label="Menu">
+        <svg><use href="/icons.svg#menu" /></svg>
+      </button>
+      <a class="logo" href="/">SADIK</a>
+      <nav class="sections">
+        <a class="current" href="/">Accueil</a
+        ><button id="shop">
+          Boutique <svg><use href="/icons.svg#chevron-down" /></svg></button
+        ><button data-new>Nouveautés</button
+        ><button data-contact>Contact</button>
+      </nav>
+      <nav class="tools">
+        <div class="preferences">
+          <details id="language">
+            <summary>
+              <svg aria-hidden="true">
+                <use href="/icons.svg#chevron-down" />
+              </svg>
+            </summary>
+            <div class="languages">
+              <a data-lang="ar" href="?lang=ar" lang="ar"
+                ><img src="/flag-ma.svg" width="22" height="16" alt="" /><span
+                  >العربية</span
+                ></a
+              >
+              <a data-lang="en" href="?lang=en" lang="en"
+                ><img src="/flag-gb.svg" width="22" height="16" alt="" /><span
+                  >English</span
+                ></a
+              >
+              <a data-lang="fr" href="?lang=fr" lang="fr"
+                ><img src="/flag-fr.svg" width="22" height="16" alt="" /><span
+                  >Français</span
+                ></a
+              >
+            </div>
+          </details>
+          <button id="theme" type="button" aria-label="Mode sombre">
+            <svg aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+          </button>
+        </div>
+
+        <button id="search" aria-label="Rechercher">
+          <svg><use href="/icons.svg#search" /></svg></button
+        ><button id="likes" aria-label="Favoris">
+          <svg><use href="/icons.svg#heart" /></svg></button
+        ><button id="bag" aria-label="Panier">
+          <svg><use href="/icons.svg#shopping-bag" /></svg
+          ><span id="count">0</span>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="campaign"></div>
+        <div class="copy">
+          <div class="kicker">Mode homme</div>
+          <h1>Nouvelle<br />collection</h1>
+          <button class="cta" data-all>
+            Découvrir la collection
+            <svg><use href="/icons.svg#arrow-right" /></svg>
+          </button>
+        </div>
+      </section>
+      <section id="catalog">
+        <div class="row">
+          <h2 id="heading">Nouveautés</h2>
+          <button type="button" class="link" id="backHome" data-new hidden>
+            <svg><use href="/icons.svg#arrow-left" /></svg> Nouveautés</button
+          ><button id="viewAll" class="link" data-all>
+            Voir tout <svg><use href="/icons.svg#arrow-right" /></svg>
+          </button>
+        </div>
+        <div id="filters"></div>
+        <div id="grid"></div>
+        <div id="browse" hidden>
+          <span id="progress" role="status"></span
+          ><button type="button" id="more">Afficher plus d’articles</button
+          ><button type="button" id="top" hidden>Retour en haut ↑</button>
+        </div>
+      </section>
+      <section id="categories" aria-labelledby="categoryHeading" hidden>
+        <h2 id="categoryHeading">Catégories</h2>
+        <div class="category-list"></div>
+      </section>
+    </main>
+    <footer>
+      <a href="/" class="logo">SADIK</a><span>Laâyoune, Maroc</span
+      ><a href="https://www.instagram.com/sadikstore.ma/">Instagram ↗</a
+      ><button data-contact>Contact</button>
+    </footer>
+    <dialog>
+      <div class="row">
+        <h2 id="title"></h2>
+        <button aria-label="Fermer" id="close">
+          <svg><use href="/icons.svg#x" /></svg>
+        </button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+  </body>
+</html>

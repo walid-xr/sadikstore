@@ -1,0 +1,377 @@
+{
+  "phone": "",
+  "settings": {
+    "phone": "",
+    "title": "Nouvelle collection",
+    "label": "Mode homme",
+    "banner": "Livraison partout au Maroc",
+    "city": "Laâyoune, Maroc",
+    "left": "/sadik-37.webp",
+    "right": "/sadik-36.webp",
+    "featured": []
+  },
+  "items": [
+    {
+      "id": 28,
+      "name": "Veste zippée",
+      "category": "Vestes",
+      "price": 249,
+      "sizes": "S,M,L,XL,XXL",
+      "image": "/sadik-1.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-1.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DhdlC5oAque/"
+    },
+    {
+      "id": 27,
+      "name": "Sneakers bicolores",
+      "category": "Baskets",
+      "price": 349,
+      "sizes": "39,40,41,42,43,44",
+      "image": "/sadik-7.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-7.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DhL0eaYAVh2/"
+    },
+    {
+      "id": 26,
+      "name": "Pantalon en velours côtelé",
+      "category": "Pantalons",
+      "price": 250,
+      "sizes": "28,29,30,31,32,33,34,35,36,37,38",
+      "image": "/sadik-11.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-11.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DhF95toolnk/"
+    },
+    {
+      "id": 25,
+      "name": "Sneakers basses",
+      "category": "Baskets",
+      "price": 349,
+      "sizes": "39,40,41,42,43",
+      "image": "/sadik-25.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-25.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/Dgh_qgetW_C/"
+    },
+    {
+      "id": 24,
+      "name": "Veste double face",
+      "category": "Vestes",
+      "price": 390,
+      "sizes": "",
+      "image": "/sadik-3.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-3.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DhYIimCAwzx/"
+    },
+    {
+      "id": 23,
+      "name": "Coupe-vent bicolore",
+      "category": "Vestes",
+      "price": 249,
+      "sizes": "",
+      "image": "/sadik-9.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-9.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DhI-xphgc0B/"
+    },
+    {
+      "id": 22,
+      "name": "Doudoune à capuche",
+      "category": "Vestes",
+      "price": 299,
+      "sizes": "S,M,L,XL",
+      "image": "/sadik-26.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-26.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DggAR4bAEUq/"
+    },
+    {
+      "id": 21,
+      "name": "Sneakers blanches",
+      "category": "Baskets",
+      "price": 0,
+      "sizes": "40,41,42,43,44",
+      "image": "/sadik-5.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-5.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DhQTQPJg2bk/"
+    },
+    {
+      "id": 20,
+      "name": "Pull en maille écru",
+      "category": "Pulls",
+      "price": 0,
+      "sizes": "",
+      "image": "/sadik-36.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-36.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/p/Dg-NUsjCDbg/"
+    },
+    {
+      "id": 19,
+      "name": "Pull en maille bordeaux",
+      "category": "Pulls",
+      "price": 0,
+      "sizes": "",
+      "image": "/sadik-37.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-37.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/p/Dg-NUsjCDbg/"
+    },
+    {
+      "id": 18,
+      "name": "Pull en maille taupe",
+      "category": "Pulls",
+      "price": 0,
+      "sizes": "",
+      "image": "/sadik-38.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-38.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/p/Dg-NUsjCDbg/"
+    },
+    {
+      "id": 17,
+      "name": "Pull en maille bleu marine",
+      "category": "Pulls",
+      "price": 0,
+      "sizes": "",
+      "image": "/sadik-39.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-39.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/p/Dg-NUsjCDbg/"
+    },
+    {
+      "id": 16,
+      "name": "Pull en maille gris",
+      "category": "Pulls",
+      "price": 0,
+      "sizes": "",
+      "image": "/sadik-40.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-40.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/p/Dg-NUsjCDbg/"
+    },
+    {
+      "id": 15,
+      "name": "Jean matcha",
+      "category": "Pantalons",
+      "price": 0,
+      "sizes": "",
+      "image": "/sadik-44.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-44.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/p/Dhc9rjOgCcs/"
+    },
+    {
+      "id": 14,
+      "name": "Jean chocolat",
+      "category": "Pantalons",
+      "price": 0,
+      "sizes": "",
+      "image": "/sadik-43.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-43.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/p/Dhc9rjOgCcs/"
+    },
+    {
+      "id": 13,
+      "name": "Hoodie gris ou noir",
+      "category": "Sweats",
+      "price": 0,
+      "sizes": "",
+      "image": "/sadik-20.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-20.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/p/DgsKganiD5h/"
+    },
+    {
+      "id": 12,
+      "name": "Pull turc",
+      "category": "Pulls",
+      "price": 0,
+      "sizes": "S,M,L,XL",
+      "image": "/sadik-10.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-10.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DhGcedxgNBZ/"
+    },
+    {
+      "id": 11,
+      "name": "Hoodie court imprimé",
+      "category": "Sweats",
+      "price": 0,
+      "sizes": "S,M,L,XL",
+      "image": "/sadik-12.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-12.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DhBLlyXAQuD/"
+    },
+    {
+      "id": 10,
+      "name": "Blouson marron",
+      "category": "Vestes",
+      "price": 0,
+      "sizes": "M,L,XL,XXL,3XL",
+      "image": "/sadik-15.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-15.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/Dg5oPydA2ai/"
+    },
+    {
+      "id": 9,
+      "name": "Hoodie court gris",
+      "category": "Sweats",
+      "price": 0,
+      "sizes": "S,M,L,XL",
+      "image": "/sadik-18.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-18.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DgvlW_WgU9k/"
+    },
+    {
+      "id": 8,
+      "name": "Pantalon chino",
+      "category": "Pantalons",
+      "price": 0,
+      "sizes": "29,30,31,32,33,34,35,36",
+      "image": "/sadik-19.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-19.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/Dgs4SWuS7kj/"
+    },
+    {
+      "id": 7,
+      "name": "Pull rayé",
+      "category": "Pulls",
+      "price": 0,
+      "sizes": "S,M,L,XL",
+      "image": "/sadik-28.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-28.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DgdYX9GST7r/"
+    },
+    {
+      "id": 6,
+      "name": "Pull en maille bordeaux à col rond",
+      "category": "Pulls",
+      "price": 0,
+      "sizes": "",
+      "image": "/sadik-14.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-14.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/p/Dg7jRB2iOtX/"
+    },
+    {
+      "id": 5,
+      "name": "Baskets à semelle épaisse",
+      "category": "Baskets",
+      "price": 349,
+      "sizes": "",
+      "image": "/sadik-24.webp",
+      "active": 1,
+      "revision": 0,
+      "images": [
+        "/sadik-24.webp"
+      ],
+      "stock": {},
+      "source": "https://www.instagram.com/reel/DgiHjy3t-5S/"
+    }
+  ],
+  "next": 29,
+  "orders": []
+}

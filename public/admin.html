@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Administration SADIK</title>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/lang.js"></script>
+    <script defer src="/admin.js"></script>
+  </head>
+  <body>
+    <main class="admin">
+      <div class="row">
+        <a class="logo" href="/">SADIK</a>
+        <div class="preferences">
+          <details id="language">
+            <summary>
+              <svg aria-hidden="true">
+                <use href="/icons.svg#chevron-down" />
+              </svg>
+            </summary>
+            <div class="languages">
+              <a data-lang="ar" href="?lang=ar" lang="ar"
+                ><img src="/flag-ma.svg" width="22" height="16" alt="" /><span
+                  >العربية</span
+                ></a
+              >
+              <a data-lang="en" href="?lang=en" lang="en"
+                ><img src="/flag-gb.svg" width="22" height="16" alt="" /><span
+                  >English</span
+                ></a
+              >
+              <a data-lang="fr" href="?lang=fr" lang="fr"
+                ><img src="/flag-fr.svg" width="22" height="16" alt="" /><span
+                  >Français</span
+                ></a
+              >
+            </div>
+          </details>
+          <button id="theme" type="button" aria-label="Mode sombre">
+            <svg aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+          </button>
+        </div>
+        <small id="endTime"></small
+        ><button id="logout" hidden>
+          <svg><use href="/icons.svg#log-out" /></svg>Déconnexion
+        </button>
+      </div>
+      <div class="stack" id="app"></div>
+      <p class="error" role="alert"></p>
+    </main>
+  </body>
+</html>
