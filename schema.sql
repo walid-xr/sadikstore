@@ -3,3 +3,6 @@ CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, expires INTEGER NOT NU
 CREATE TABLE IF NOT EXISTS limits (id TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS limits_expiry ON limits(expires);
 CREATE TABLE IF NOT EXISTS photos (path TEXT NOT NULL, part INTEGER NOT NULL, bytes BLOB NOT NULL, PRIMARY KEY(path, part));
+CREATE TABLE IF NOT EXISTS orders (seq INTEGER PRIMARY KEY, ref TEXT NOT NULL UNIQUE, request_id TEXT UNIQUE, summary TEXT NOT NULL, lines TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('En attente','Confirmée','Annulée')), date INTEGER NOT NULL, change_id TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS orders_pending ON orders(status,seq);
+CREATE INDEX IF NOT EXISTS orders_expiry ON orders(status,date);

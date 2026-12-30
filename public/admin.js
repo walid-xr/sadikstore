@@ -34,6 +34,8 @@ async function api(path, data) {
         'Stock insuffisant ou article modifié. Actualisez les données avant de réessayer.',
       ),
     )
+  if (r.status >= 500)
+    throw Error(t('Boutique occupée. Réessayez dans un instant.'))
   if (!r.ok)
     throw Error(
       r.status === 429
@@ -140,7 +142,7 @@ async function dashboard(view = 'products', message = '') {
  <button data-filter="1">${t('En ligne')}<b>${live.length}</b></button>
  <button data-filter="3">${t('À compléter')}<b>${items.filter((p) => !p.price || !p.sizes).length}</b></button>
  <button data-filter="4">${t('Stock faible')}<b>${items.filter((p) => inventory(p).low).length}</b></button>
- <button data-filter="orders">${t('En attente')}<b>${orders.filter((o) => o.status === 'En attente').length}</b></button>
+ <button data-filter="orders">${t('En attente')}<b>${data.pendingCount}</b></button>
  </div><div role="status">${message}</div><div id="content"></div></section>`
   for (const el of app.querySelectorAll('aside button'))
     el.onclick = () => {
@@ -215,27 +217,56 @@ async function dashboard(view = 'products', message = '') {
     return
   }
   if (view === 'orders') {
-    content.innerHTML = `<div class="row"><h2>${t('Commandes')}</h2><button id="pending" class="option" aria-pressed="false">${t('En attente')}</button><button class="link" id="refresh">${t('Actualiser')}</button></div><p>${t('Vérifiez la référence et le montant reçus sur WhatsApp avant de confirmer.')}</p><input type="search" placeholder="${t('Référence ou article')}" aria-label="${t('Rechercher une commande')}"><div id="entries"></div>`
-    $('#pending').onclick = () => {
-      $('#pending').setAttribute(
-        'aria-pressed',
-        String($('#pending').getAttribute('aria-pressed') !== 'true'),
-      )
-      render()
+    content.innerHTML = `<div class="row"><h2>${t('Commandes')}</h2><button id="pending" class="option" aria-pressed="false">${t('En attente')}</button><button class="link" id="refresh">${t('Actualiser')}</button></div><p>${t('Vérifiez la référence et le montant reçus sur WhatsApp avant de confirmer.')}</p><input type="search" placeholder="${t('Référence ou article')}" aria-label="${t('Rechercher une commande')}" maxlength="100"><div id="entries"></div><button type="button" id="moreOrders" class="option" hidden>${t('Afficher plus de commandes')}</button>`
+    const search = content.querySelector('input')
+    const more = $('#moreOrders')
+    const toggle = $('#pending')
+    let next = data.next,
+      generation = 0,
+      debounce
+    async function loadOrders(append = false) {
+      const ticket = ++generation
+      const params = new URLSearchParams()
+      if (toggle.getAttribute('aria-pressed') === 'true')
+        params.set('pending', '1')
+      if (append && next) params.set('before', next)
+      const q = search.value.trim().toLowerCase()
+      if (q) {
+        params.set('q', q)
+        const aliases = items.filter(
+          (p) => t(p.name) !== p.name && t(p.name).toLowerCase().includes(q),
+        )
+        for (const p of aliases.slice(0, 24)) params.append('alias', p.name)
+      }
+      more.disabled = true
+      try {
+        const page = await api('orders?' + params.toString())
+        if (!page || ticket !== generation || !content.isConnected) return
+        orders.splice(
+          append ? orders.length : 0,
+          append ? 0 : orders.length,
+          ...page.orders,
+        )
+        next = page.next
+        render()
+      } finally {
+        if (ticket === generation) more.disabled = false
+      }
     }
+    toggle.onclick = () => {
+      clearTimeout(debounce)
+      toggle.setAttribute(
+        'aria-pressed',
+        String(toggle.getAttribute('aria-pressed') !== 'true'),
+      )
+      loadOrders()
+    }
+    more.onclick = () => loadOrders(true)
     $('#refresh').onclick = () => dashboard('orders')
     const render = () => {
-      const q = content.querySelector('input').value.trim().toLowerCase()
+      more.hidden = !next
       $('#entries').innerHTML =
         orders
-          .filter(
-            (o) =>
-              ($('#pending').getAttribute('aria-pressed') !== 'true' ||
-                o.status === 'En attente') &&
-              ('#' + o.ref + ' ' + o.summary + ' ' + localizedOrder(o.summary))
-                .toLowerCase()
-                .includes(q),
-          )
           .map(
             (o) =>
               `<div class="order"><div><strong>#${o.ref} · ${new Date(o.date).toLocaleString(locale)}</strong><p class="summary">${esc(localizedOrder(o.summary))}</p></div><select aria-label="${t('État')} ${o.ref}" data-ref="${o.ref}">${['En attente', 'Confirmée', 'Annulée'].map((s) => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${t(s)}</option>`).join('')}</select></div>`,
@@ -244,12 +275,14 @@ async function dashboard(view = 'products', message = '') {
       content.querySelectorAll('select').forEach(
         (b) =>
           (b.onchange = async () => {
-            const previous = orders.find((o) => o.ref === b.dataset.ref).status
+            const order = orders.find((o) => o.ref === b.dataset.ref)
+            const previous = order.status
             b.disabled = true
             let saved
             try {
               saved = await api('status', {
                 ref: b.dataset.ref,
+                revision: order.revision,
                 status: b.value,
               })
             } finally {
@@ -260,7 +293,14 @@ async function dashboard(view = 'products', message = '') {
           }),
       )
     }
-    content.querySelector('input').oninput = render
+    search.oninput = () => {
+      clearTimeout(debounce)
+      generation++
+      more.hidden = true
+      debounce = setTimeout(() => {
+        if (content.isConnected) loadOrders()
+      }, 250)
+    }
     render()
     return
   }

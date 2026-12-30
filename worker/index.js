@@ -61,6 +61,249 @@ async function verifyAdmin(password, record) {
     bytes(expected),
   )
 }
+const pending = 'En attente'
+const confirmed = 'Confirmée'
+const week = 7 * 24 * 60 * 60 * 1000
+
+// Move embedded orders in a single D1 transaction. A stale catalog revision
+// changes neither table, so another request can finish the migration safely.
+async function readShop(db, sql) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const row = await sql(
+      'SELECT version,payload FROM shop WHERE id=?',
+      1,
+    ).first()
+    if (!row) {
+      await sql(
+        'INSERT OR IGNORE INTO shop VALUES (1,0,?)',
+        JSON.stringify(initial),
+      ).run()
+      continue
+    }
+    const state = JSON.parse(row.payload)
+    if (!state.orders?.length) return { version: row.version, state }
+    await db.batch([
+      sql(
+        `INSERT INTO orders(ref,summary,lines,status,date)
+        SELECT json_extract(o.value,'$.ref'),json_extract(o.value,'$.summary'),
+               json_extract(o.value,'$.lines'),json_extract(o.value,'$.status'),json_extract(o.value,'$.date')
+        FROM shop AS s, json_each(s.payload,'$.orders') AS o
+        WHERE s.id=1 AND s.version=? ORDER BY CAST(o.key AS INTEGER) DESC`,
+        row.version,
+      ),
+      sql(
+        "UPDATE shop SET payload=json_set(payload,'$.orders',json('[]')),version=version+1 WHERE id=1 AND version=?",
+        row.version,
+      ),
+    ])
+  }
+  throw 503
+}
+
+function handoff(phone, ref, summary) {
+  return json({
+    url:
+      'https://wa.me/' +
+      phone +
+      '?text=' +
+      encodeURIComponent(
+        'Bonjour SADIK, je souhaite confirmer ma commande #' +
+          ref +
+          '\n' +
+          summary +
+          '\nPouvez-vous confirmer la disponibilité et les frais de livraison ?',
+      ),
+  })
+}
+
+async function checkout(db, sql, row, body, now) {
+  check(
+    Array.isArray(body.lines) && body.lines.length && body.lines.length <= 12,
+  )
+  const requestId = body.requestId ?? crypto.randomUUID()
+  check(
+    typeof requestId === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        requestId,
+      ),
+  )
+  const canonical = ({ id, size, price, qty }) => ({ id, size, price, qty })
+  const lines = body.lines.map((line) => {
+    check(line && typeof line === 'object')
+    return canonical(line)
+  })
+  const encoded = JSON.stringify(lines)
+  const replay = async () => {
+    const prior = await sql(
+      'SELECT ref,lines,summary FROM orders WHERE request_id=?',
+      requestId,
+    ).first()
+    if (!prior) return null
+    check(
+      JSON.stringify(JSON.parse(prior.lines).map(canonical)) === encoded,
+      422,
+    )
+    return handoff(row.state.settings.phone, prior.ref, prior.summary)
+  }
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { items, settings } = row.state
+    const seen = new Set(),
+      parts = []
+    let total = 0
+    for (const { id, size, qty, price } of lines) {
+      const p = items.find((item) => item.id === id)
+      const key = id + '/' + size
+      if (
+        !p?.active ||
+        !price ||
+        price !== p.price ||
+        typeof size !== 'string' ||
+        !size ||
+        !p.sizes.split(',').includes(size) ||
+        !Number.isInteger(qty) ||
+        qty < 1 ||
+        qty > Math.min(10, p.stock[size] ?? 10) ||
+        seen.has(key)
+      ) {
+        // A retry may arrive after stock changed, even though the first call committed.
+        const saved = await replay()
+        if (saved) return saved
+        throw 409
+      }
+      seen.add(key)
+      total += price * qty
+      parts.push(
+        qty + ' × ' + p.name + ' (' + size + ') — ' + qty * price + ' DH',
+      )
+    }
+    const summary =
+      parts.join('\n') + '\nTotal hors livraison : ' + total + ' DH'
+    const ref = id().slice(0, 12).toUpperCase()
+    // Check the catalog revision and insert in one statement. Buyers never
+    // rewrite the catalog or conflict with unrelated pending orders.
+    const result = await sql(
+      `INSERT INTO orders(ref,request_id,summary,lines,status,date)
+        SELECT ?,?,?,?,?,? FROM shop WHERE id=1 AND version=?
+        ON CONFLICT DO NOTHING`,
+      ref,
+      requestId,
+      summary,
+      encoded,
+      pending,
+      now,
+      row.version,
+    ).run()
+    if (result.meta.changes === 1) return handoff(settings.phone, ref, summary)
+    const saved = await replay()
+    if (saved) return saved
+    row = await readShop(db, sql)
+  }
+  throw 503
+}
+
+async function setStatus(db, sql, row, body, now) {
+  check(
+    typeof body.ref === 'string' &&
+      [confirmed, 'Annulée', pending].includes(body.status),
+  )
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const order = await sql(
+      'SELECT lines,status,date,change_id FROM orders WHERE ref=?',
+      body.ref,
+    ).first()
+    check(order && (order.status !== pending || order.date > now - week), 409)
+    if (order.status === body.status) return json({ ok: true })
+    check(body.revision === undefined || body.revision === order.change_id, 409)
+    const lines = JSON.parse(order.lines)
+    const deduct = body.status === confirmed
+    let changed = false
+    if (deduct !== (order.status === confirmed)) {
+      for (const line of lines) {
+        const p = row.state.items.find((item) => item.id === line.id)
+        if (deduct)
+          check(
+            p?.active &&
+              p.sizes.split(',').includes(line.size) &&
+              p.price === line.price,
+            409,
+          )
+        if (!p || (!deduct && !line.deducted)) continue
+        line.deducted = false
+        if (p.stock[line.size] == null) continue
+        if (deduct) check(p.stock[line.size] >= line.qty, 409)
+        p.stock[line.size] += deduct ? -line.qty : line.qty
+        p.revision++
+        line.deducted = deduct
+        changed = true
+      }
+    }
+    // Only the request that wins BOTH revision checks may update stock. D1
+    // commits these statements together or rolls the whole batch back.
+    const token = id()
+    const statements = [
+      sql(
+        `UPDATE orders SET status=?,lines=?,change_id=?
+        WHERE ref=? AND change_id=? AND EXISTS (SELECT 1 FROM shop WHERE id=1 AND version=?)`,
+        body.status,
+        JSON.stringify(lines),
+        token,
+        body.ref,
+        order.change_id,
+        row.version,
+      ),
+    ]
+    if (changed) {
+      const payload = JSON.stringify(row.state)
+      check(new TextEncoder().encode(payload).length < 1800000, 507)
+      statements.push(
+        sql(
+          `UPDATE shop SET payload=?,version=version+1 WHERE id=1 AND version=?
+        AND EXISTS (SELECT 1 FROM orders WHERE ref=? AND change_id=?)`,
+          payload,
+          row.version,
+          body.ref,
+          token,
+        ),
+      )
+    }
+    const [result] = await db.batch(statements)
+    if (result.meta.changes === 1) return json({ ok: true })
+    row = await readShop(db, sql)
+  }
+  throw 503
+}
+
+async function listOrders(sql, params, now) {
+  const before = Number(params.get('before') || Number.MAX_SAFE_INTEGER)
+  const q = (params.get('q') || '').trim().replace(/^#/, '')
+  check(Number.isSafeInteger(before) && before > 0 && q.length <= 100)
+  const cutoff = now - week
+  const clauses = ['seq<?', "(status!='En attente' OR date>?)"]
+  const args = [before, cutoff]
+  if (params.get('pending') === '1') clauses.push("status='En attente'")
+  if (q) {
+    const terms = [q, ...params.getAll('alias')]
+    check(
+      terms.length <= 25 &&
+        terms.every((term) => term.length > 0 && term.length <= 100),
+    )
+    clauses.push(
+      '(instr(lower(ref),lower(?)) OR ' +
+        terms.map(() => 'instr(lower(summary),lower(?))').join(' OR ') +
+        ')',
+    )
+    args.push(q, ...terms)
+  }
+  const { results } = await sql(
+    `SELECT seq,ref,status,summary,date,change_id AS revision FROM orders
+    WHERE ${clauses.join(' AND ')} ORDER BY seq DESC LIMIT 51`,
+    ...args,
+  ).all()
+  const orders = results.slice(0, 50)
+  return { orders, next: results.length > 50 ? orders[49].seq : null }
+}
+
 export default {
   async fetch(req, env, ctx) {
     try {
@@ -116,7 +359,7 @@ export default {
         ).first())
       if (!['/api/login', '/api/order', '/api/shop'].includes(path))
         check(admin, 401)
-      let b
+      let b, snapshot
       if (post) {
         check(
           req.headers.get('origin') === url.origin &&
@@ -131,20 +374,34 @@ export default {
             (admin ? 'admin' : path === '/api/login' ? 'login' : 'guest') +
             Math.floor(now / 60000),
         )
+        // Include the catalog snapshot in the rate-limit round trip at checkout.
+        const snapshotColumns =
+          path === '/api/order'
+            ? ', (SELECT version FROM shop WHERE id=1) AS version, (SELECT payload FROM shop WHERE id=1) AS payload'
+            : ''
         const hit = await sql(
-          'INSERT INTO limits VALUES (?,1,?) ON CONFLICT(id) DO UPDATE SET count=count+1 RETURNING count',
+          'INSERT INTO limits VALUES (?,1,?) ON CONFLICT(id) DO UPDATE SET count=count+1 RETURNING count' +
+            snapshotColumns,
           rate,
           now + 60000,
         ).first()
         check(hit.count <= (admin ? 100 : path === '/api/login' ? 6 : 12), 429)
-        if (hit.count === 1)
+        if (hit.payload) {
+          const state = JSON.parse(hit.payload)
+          if (!state.orders?.length) snapshot = { version: hit.version, state }
+        }
+        if (hit.count === 1 && (admin || Math.random() < 1 / 64))
           ctx.waitUntil(
             env.DB.batch([
               sql('DELETE FROM limits WHERE expires<?', now),
               sql('DELETE FROM sessions WHERE expires<?', now),
+              sql(
+                "DELETE FROM orders WHERE status='En attente' AND date<=?",
+                now - week,
+              ),
             ]),
           )
-        b = await req.json()
+        b = await req.json().catch(() => null)
         check(b && typeof b === 'object')
         if (path === '/api/login' || path === '/api/logout') {
           const login = path === '/api/login'
@@ -170,21 +427,17 @@ export default {
           })
         }
       }
-      let row = await sql('SELECT * FROM shop WHERE id=?', 1).first()
-      if (!row) {
-        await sql(
-          'INSERT OR IGNORE INTO shop VALUES (1,0,?)',
-          JSON.stringify(initial),
-        ).run()
-        row = await sql('SELECT * FROM shop WHERE id=?', 1).first()
-      }
-      const state = JSON.parse(row.payload),
+      const row = snapshot ?? (await readShop(env.DB, sql))
+      if (post && path === '/api/order')
+        return await checkout(env.DB, sql, row, b, now)
+      if (post && path === '/api/status')
+        return await setStatus(env.DB, sql, row, b, now)
+      if (!post && path === '/api/orders')
+        return json(await listOrders(sql, url.searchParams, now))
+      const state = row.state,
         { items, settings } = state,
         live = items.filter((p) => p.active)
       const product = (i) => items.find((p) => p.id === i)
-      state.orders = state.orders.filter(
-        (o) => o.status !== 'En attente' || now - o.date < 604800000,
-      )
       for (const [i, k] of ['left', 'right'].entries())
         if (!live.some((p) => p.image === settings[k]))
           settings[k] = live[i]?.image || live[0]?.image || ''
@@ -195,96 +448,18 @@ export default {
           expires: admin.expires,
           items,
           settings,
-          orders: state.orders.slice(0, 300),
+          ...(await listOrders(sql, url.searchParams, now)),
+          pendingCount: (
+            await sql(
+              "SELECT count(*) AS n FROM orders WHERE status='En attente' AND date>?",
+              now - week,
+            ).first()
+          ).n,
         })
       check(post, 405)
-      let response = { ok: true },
-        removed = [],
-        uploads = []
-      if (path === '/api/order') {
-        check(Array.isArray(b.lines) && b.lines.length && b.lines.length <= 12)
-        let total = 0
-        const lines = [],
-          seen = new Set()
-        const summary =
-          b.lines
-            .map(({ id, size, price, qty }) => {
-              const p = product(id)
-              check(
-                p?.active &&
-                  price &&
-                  price === p.price &&
-                  size &&
-                  p.sizes.split(',').includes(size) &&
-                  Number.isInteger(qty) &&
-                  qty > 0 &&
-                  qty <= Math.min(10, p.stock[size] ?? 10) &&
-                  !seen.has(id + '/' + size),
-                409,
-              )
-              seen.add(id + '/' + size)
-              lines.push({ id, size, price, qty })
-              total += qty * price
-              return (
-                qty +
-                ' × ' +
-                p.name +
-                ' (' +
-                size +
-                ') — ' +
-                qty * price +
-                ' DH'
-              )
-            })
-            .join('\n') +
-          '\nTotal hors livraison : ' +
-          total +
-          ' DH'
-        const ref = id().slice(0, 12).toUpperCase()
-        state.orders.unshift({
-          ref,
-          summary,
-          lines,
-          status: 'En attente',
-          date: now,
-        })
-        response = {
-          url:
-            'https://wa.me/' +
-            settings.phone +
-            '?text=' +
-            encodeURIComponent(
-              'Bonjour SADIK, je souhaite confirmer ma commande #' +
-                ref +
-                '\n' +
-                summary +
-                '\nPouvez-vous confirmer la disponibilité et les frais de livraison ?',
-            ),
-        }
-      } else if (path === '/api/status') {
-        const o = state.orders.find((v) => v.ref === b.ref)
-        check(o && ['Confirmée', 'Annulée', 'En attente'].includes(b.status))
-        const deduct = b.status === 'Confirmée'
-        if (deduct !== (o.status === 'Confirmée'))
-          for (const line of o.lines) {
-            const p = product(line.id)
-            if (deduct)
-              check(
-                p?.active &&
-                  p.sizes.split(',').includes(line.size) &&
-                  p.price === line.price,
-                409,
-              )
-            if (!p || (!deduct && !line.deducted)) continue
-            line.deducted = false
-            if (p.stock[line.size] == null) continue
-            if (deduct) check(p.stock[line.size] >= line.qty, 409)
-            p.stock[line.size] += deduct ? -line.qty : line.qty
-            line.deducted = deduct
-            p.revision++
-          }
-        o.status = b.status
-      } else if (path === '/api/settings') {
+      let removed = []
+      const uploads = []
+      if (path === '/api/settings') {
         const { title, label, banner, city, left, right, phone, featured } = b
         check(
           text(title, 32) &&
@@ -397,9 +572,14 @@ export default {
       }
       for (const file of removed)
         if (file.startsWith('/photo/')) ctx.waitUntil(env.BUCKET.delete(file))
-      return json(response)
+      return json({ ok: true })
     } catch (e) {
-      const code = typeof e === 'number' ? e : 400
+      const code =
+        typeof e === 'number'
+          ? e
+          : /D1_|database|overloaded/i.test(String(e))
+            ? 503
+            : 400
       return json({ error: code }, code)
     }
   },

@@ -1,4 +1,12 @@
 const translations = new Map([
+  ['Afficher plus de commandes', ['Show more orders', 'عرض المزيد من الطلبات']],
+  [
+    'Boutique occupée. Réessayez dans un instant.',
+    [
+      'The store is busy. Try again in a moment.',
+      'المتجر مشغول. حاول مرة أخرى بعد قليل.',
+    ],
+  ],
   ['Catégories', ['Categories', 'الفئات']],
   ['Mode sombre', ['Dark mode', 'الوضع الداكن']],
   ['Mode clair', ['Light mode', 'الوضع الفاتح']],

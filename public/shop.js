@@ -282,6 +282,45 @@ function detail(p) {
     basket()
   }
 }
+// Retain a checkout key if the browser loses the response after a successful
+// write. Retrying that cart returns the same WhatsApp reference.
+let attempt
+async function submitOrder(lines) {
+  const cartKey = JSON.stringify(lines)
+  attempt ||= read('pendingCheckout')
+  if (
+    attempt?.cartKey !== cartKey ||
+    !attempt?.requestId ||
+    Date.now() - attempt.started > 30 * 60 * 1000
+  ) {
+    attempt = { cartKey, started: Date.now(), requestId: crypto.randomUUID() }
+    try {
+      localStorage.setItem('pendingCheckout', JSON.stringify(attempt))
+    } catch {}
+  }
+  const requestId = attempt.requestId
+  const payload = JSON.stringify({ lines, requestId })
+  for (let retry = 0; ; retry++) {
+    try {
+      const response = await fetch('/api/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        signal: AbortSignal.timeout?.(45000),
+      })
+      if (!response.ok) throw response.status
+      const result = await response.json()
+      const url = new URL(result.url)
+      if (url.origin !== 'https://wa.me') throw 400
+      return { url, requestId }
+    } catch (err) {
+      if (retry >= 2 || (typeof err === 'number' && err < 500)) throw err
+      await new Promise((resolve) =>
+        setTimeout(resolve, 400 * 2 ** retry + Math.random() * 400),
+      )
+    }
+  }
+}
 function basket() {
   if (!cart.length)
     return panel(
@@ -307,17 +346,17 @@ function basket() {
     const btn = e.currentTarget
     btn.disabled = true
     try {
-      const r = await fetch('/api/order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lines: cart }),
-      })
-      if (!r.ok) throw r.status
-      const { url } = await r.json()
-      const wa = new URL(url)
+      const { url: wa, requestId } = await submitOrder(cart)
+      if (!btn.isConnected || !dialog.open) return
       wa.searchParams.set('text', localizedOrder(wa.searchParams.get('text')))
       location.assign(wa.href)
+      if (attempt?.requestId === requestId) attempt = undefined
+      try {
+        if (read('pendingCheckout')?.requestId === requestId)
+          localStorage.removeItem('pendingCheckout')
+      } catch {}
     } catch (err) {
+      if (!btn.isConnected) return
       $('.error').textContent =
         err === 409
           ? t(
@@ -325,7 +364,9 @@ function basket() {
             )
           : err === 429
             ? t('Réessayez dans une minute.')
-            : t('Connexion impossible. Réessayez.')
+            : err >= 500
+              ? t('Boutique occupée. Réessayez dans un instant.')
+              : t('Connexion impossible. Réessayez.')
     } finally {
       btn.disabled = false
     }

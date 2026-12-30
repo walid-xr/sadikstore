@@ -4,14 +4,18 @@
   "private": true,
   "type": "module",
   "description": "Sadik Store storefront and stock dashboard for Cloudflare Pages and D1",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "setup": "node setup.mjs",
     "build": "node --env-file-if-exists=.env build.mjs",
     "dev": "npm run build && wrangler d1 execute DB --local --file=./schema.sql && wrangler pages dev --d1 DB=local-test-db --ip 127.0.0.1 --port 3977",
-    "test": "node --test test.mjs"
+    "test": "node --test test.mjs",
+    "test:load": "node burst.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.177.0"
+    "wrangler": "4.177.0",
+    "miniflare": "5.20261217.1"
   }
 }

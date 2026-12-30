@@ -33,6 +33,14 @@ Open [the local store](http://localhost:3977) or [local administration](http://l
 
 Run `npm test` to check an isolated build, authentication, stock, price validation and WhatsApp handoff. Tests use an in-memory database and send no messages.
 
+Run `npm run test:load` for a local Miniflare simulation with separate D1 instances. It checks the legacy order migration, duplicate requests, concurrent confirmations of the last unit, cancellations, search and pagination. It also sends bursts of up to 1,000 local checkout and catalog requests and compares the saved order references with those returned to shoppers. This measures application behavior under simulated concurrency. Production capacity also depends on Cloudflare limits and network conditions.
+
+## Order handling
+
+Each checkout inserts a separate order after checking the current catalog revision. Retries of the same checkout use the same request ID and return the saved reference. Only a confirmed order deducts stock. Changes to stock and order status commit in one D1 batch. The admin dashboard loads orders in pages of 50 and searches across pages. Pending orders expire after seven days.
+
+For an upgrade, back up D1 and apply the updated `schema.sql` before publishing the new Worker. The schema is additive and safe to rerun. On first access, the Worker moves any existing order history from the catalog into the orders table in a transaction. Verify the number of migrated records before taking new orders. Keep the new Worker in place after migration so that the entire order history remains visible.
+
 ## Cloudflare Pages
 
 The build outputs static files and a Pages Worker in `dist/`. The Worker handles `/api/*` and `/photo/*`. Cloudflare D1 stores the catalog, uploaded images, orders, sessions and request limits.
